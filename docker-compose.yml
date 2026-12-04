@@ -1,0 +1,54 @@
+name: mavpay
+
+networks:
+  mavpay:
+    name: mavpay
+    driver: bridge
+
+volumes:
+  mavpay-mongo-data:
+    name: mavpay-mongo-data
+
+services:
+  mongo:
+    image: mongo:6.0
+    container_name: mavpay-mongo
+    restart: unless-stopped
+    ports:
+      - "${MONGO_PORT:-27017}:27017"
+    networks:
+      - mavpay
+    environment:
+      MONGO_INITDB_DATABASE: mavpaydb
+    volumes:
+      - mavpay-mongo-data:/data/db
+
+  backend:
+    image: mavpay-backend:latest
+    build:
+      context: ./payment-service
+      dockerfile: Dockerfile
+    container_name: mavpay-backend
+    restart: unless-stopped
+    depends_on:
+      - mongo
+    ports:
+      - "${BACKEND_PORT:-8082}:8082"
+    networks:
+      - mavpay
+    environment:
+      SPRING_DATA_MONGODB_URI: mongodb://mongo:27017/mavpaydb
+
+  gui:
+    image: mavpay-gui:latest
+    build:
+      context: ./payment-gui
+      dockerfile: Dockerfile
+    container_name: mavpay-gui
+    restart: unless-stopped
+    depends_on:
+      - backend
+    ports:
+      - "${GUI_PORT:-3000}:80"
+    networks:
+      - mavpay

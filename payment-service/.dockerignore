@@ -1,0 +1,8 @@
+target/
+.mvn/
+.git/
+.gitignore
+*.log
+Dockerfile
+pom.xml.releaseBackup
+release.properties
